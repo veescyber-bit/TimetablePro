@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TimetablePro Kenya</title>
+
+  <style>
+    :root {
+      --green: #176746;
+      --green-light: #eaf4ee;
+      --background: #f5f7f6;
+      --white: #ffffff;
+      --text: #182820;
+      --muted: #68766e;
+      --border: #dce5df;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--background);
+      color: var(--text);
+    }
+
+    header {
+      background: var(--green);
+      color: white;
+      padding: 20px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    header p {
+      margin: 6px 0 0;
+      font-size: 13px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: calc(100vh - 80px);
+    }
+
+    aside {
+      background: white;
+      border-right: 1px solid var(--border);
+      padding: 15px;
+    }
+
+    nav button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      padding: 13px;
+      text-align: left;
+      border-radius: 8px;
+      margin-bottom: 5px;
+      cursor: pointer;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    nav button:hover,
+    nav button.active {
+      background: var(--green-light);
+      color: var(--green);
+      font-weight: bold;
+    }
+
+    main {
+      padding: 25px;
+      max-width: 1400px;
+      width: 100%;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .page-heading {
+      margin-bottom: 25px;
+    }
+
+    .page-heading h2 {
+      margin: 0;
+      font-size: 27px;
+    }
+
+    .page-heading p {
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+      margin-bottom: 25px;
+    }
+
+    .card,
+    .panel {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card p {
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .card strong {
+      display: block;
+      color: var(--green);
+      font-size: 32px;
+      margin-top: 12px;
+    }
+
+    .panel h3 {
+      margin-top: 0;
+    }
+
+    .panel li {
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    .welcome {
+      background: var(--green-light);
+      border-radius: 10px;
+      padding: 15px;
+      color: var(--green);
+      margin-top: 20px;
+    }
+
+    .placeholder {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 30px;
+      text-align: center;
+    }
+
+    .placeholder p {
+      color: var(--muted);
+    }
+
+    @media (max-width: 850px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      aside {
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+        overflow-x: auto;
+      }
+
+      nav {
+        display: flex;
+        gap: 5px;
+        min-width: max-content;
+      }
+
+      nav button {
+        width: auto;
+      }
+
+      .cards {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      main {
+        padding: 15px;
+      }
+    }
+
+    @media (max-width: 450px) {
+      header h1 {
+        font-size: 19px;
+      }
+
+      .cards {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .card {
+        padding: 14px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div>
+      <h1>TimetablePro Kenya</h1>
+      <p>School timetable planning and management</p>
+    </div>
+
+    <div id="schoolName">My School</div>
+  </header>
+
+  <div class="layout">
+
+    <aside>
+      <nav id="navigation">
+        <button class="active" data-page="dashboard">Dashboard</button>
+        <button data-page="classes">Classes</button>
+        <button data-page="teachers">Teachers</button>
+        <button data-page="subjects">Subjects</button>
+        <button data-page="allocations">Lesson Allocations</button>
+        <button data-page="timetable">Timetable</button>
+        <button data-page="settings">Settings</button>
+      </nav>
+    </aside>
+
+    <main>
+
+      <section class="page active" id="dashboard">
+        <div class="page-heading">
+          <h2>Dashboard</h2>
+          <p>Welcome to your school timetable workspace.</p>
+        </div>
+
+        <div class="cards">
+          <div class="card">
+            <p>Classes</p>
+            <strong id="classCount">0</strong>
+          </div>
+
+          <div class="card">
+            <p>Teachers</p>
+            <strong id="teacherCount">0</strong>
+          </div>
+
+          <div class="card">
+            <p>Subjects</p>
+            <strong id="subjectCount">0</strong>
+          </div>
+
+          <div class="card">
+            <p>Allocations</p>
+            <strong id="allocationCount">0</strong>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Getting started</h3>
+
+          <ol>
+            <li>Add your school classes and streams.</li>
+            <li>Register teachers and their subjects.</li>
+            <li>Create the subjects offered in your school.</li>
+            <li>Allocate weekly lessons to each class.</li>
+            <li>Generate and print your timetable.</li>
+          </ol>
+
+          <div class="welcome">
+            Your new timetable management system is ready for setup.
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="classes">
+        <div class="page-heading">
+          <h2>Classes</h2>
+          <p>Manage classes and streams in your school.</p>
+        </div>
+
+        <div class="placeholder">
+          <h3>Class Management</h3>
+          <p>We will build the class registration system here.</p>
+        </div>
+      </section>
+
+      <section class="page" id="teachers">
+        <div class="page-heading">
+          <h2>Teachers</h2>
+          <p>Register teachers and their teaching subjects.</p>
+        </div>
+
+        <div class="placeholder">
+          <h3>Teacher Management</h3>
+          <p>Teacher registration will be added in the next stage.</p>
+        </div>
+      </section>
+
+      <section class="page" id="subjects">
+        <div class="page-heading">
+          <h2>Subjects</h2>
+          <p>Manage subjects and learning areas.</p>
+        </div>
+
+        <div class="placeholder">
+          <h3>Subject Management</h3>
+          <p>Subject registration will be added soon.</p>
+        </div>
+      </section>
+
+      <section class="page" id="allocations">
+        <div class="page-heading">
+          <h2>Lesson Allocations</h2>
+          <p>Assign weekly lessons to classes and teachers.</p>
+        </div>
+
+        <div class="placeholder">
+          <h3>Lesson Allocation</h3>
+          <p>We will build the allocation system after registration.</p>
+        </div>
+      </section>
+
+      <section class="page" id="timetable">
+        <div class="page-heading">
+          <h2>Timetable</h2>
+          <p>Generate and view school timetables.</p>
+        </div>
+
+        <div class="placeholder">
+          <h3>Timetable Generator</h3>
+          <p>The automatic timetable generator will be added later.</p>
+        </div>
+      </section>
+
+      <section class="page" id="settings">
+        <div class="page-heading">
+          <h2>Settings</h2>
+          <p>Configure your school information.</p>
+        </div>
+
+        <div class="placeholder">
+          <h3>School Settings</h3>
+          <p>School name and timetable settings will be added here.</p>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    "use strict";
+
+    const navigation = document.getElementById("navigation");
+    const buttons = navigation.querySelectorAll("button");
+    const pages = document.querySelectorAll(".page");
+
+    buttons.forEach(function(button) {
+      button.addEventListener("click", function() {
+        const pageId = button.dataset.page;
+
+        buttons.forEach(function(item) {
+          item.classList.remove("active");
+        });
+
+        pages.forEach(function(page) {
+          page.classList.remove("active");
+        });
+
+        button.classList.add("active");
+
+        document.getElementById(pageId).classList.add("active");
+      });
+    });
+  </script>
+
+</body>
+</html>
