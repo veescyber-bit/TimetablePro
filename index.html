@@ -40,10 +40,24 @@
 <body>
 <header><h1>TimetablePro Kenya</h1><p>Build, balance, customize and print your school's weekly timetable</p></header>
 <div class="wrap">
+<section id="authPanel" class="panel no-print">
+<h2>TimetablePro Kenya — Administrator sign in</h2>
+<p class="muted">Sign in to save your school timetable securely online. If this is your first time, create an administrator account.</p>
+<div class="grid">
+<div class="field"><label>Email address</label><input id="authEmail" type="email" autocomplete="username" placeholder="admin@school.ac.ke"></div>
+<div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div>
+</div>
+<div class="actions"><button class="btn primary" id="authLogin">Sign in</button><button class="btn secondary" id="authSignup">Create account</button></div>
+<div id="authMessage" class="notice"></div>
+</section>
+<div id="appContent" class="hidden">
+<div class="actions no-print" style="justify-content:flex-end"><span id="cloudStatus" class="muted">Cloud not connected</span><button class="btn secondary" id="authLogout">Sign out</button></div>
 <div class="nav no-print" id="nav"></div>
 <section id="dashboard" class="view"></section><section id="school" class="view hidden"></section><section id="classes" class="view hidden"></section><section id="teachers" class="view hidden"></section><section id="subjects" class="view hidden"></section><section id="allocations" class="view hidden"></section><section id="timetable" class="view hidden"></section>
-<div class="footer">TimetablePro Kenya • Data is saved in this browser. Export a backup regularly.</div>
+<div class="footer">TimetablePro Kenya • Your data is saved to your Supabase school account and cached in this browser.</div>
 </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
 'use strict';
@@ -59,7 +73,21 @@ subjects=subjects.map(x=>({...x,id:x.id??uid(),name:x.name??x.subjectName??''}))
 allocations=allocations.map(x=>({...x,id:x.id??uid(),classId:x.classId??x.class_id,subjectId:x.subjectId??x.subject_id,teacherId:x.teacherId??x.teacher_id,count:Number(x.count??x.sessions??x.periods??1),double:!!(x.double??x.doubleLesson),doubleCount:Number(x.doubleCount??0),timePreference:x.timePreference??'any'}));
 settings={school:settings.school??settings.schoolName??'My School',days:Number(settings.days??5),periods:Number(settings.periods??8),start:settings.start??settings.startTime??'08:00',defaultDuration:Number(settings.defaultDuration??settings.duration??40),doubleDuration:Number(settings.doubleDuration??80),periodDurations:Array.isArray(settings.periodDurations)?settings.periodDurations:[],breaks:Array.isArray(settings.breaks)?settings.breaks:[]};
 if(!settings.breaks.length)settings.breaks=[{id:uid(),name:'BREAK',after:3,duration:20},{id:uid(),name:'LUNCH',after:6,duration:40}];
-function persist(){save(KEYS.classes,classes);save(KEYS.teachers,teachers);save(KEYS.subjects,subjects);save(KEYS.allocations,allocations);save(KEYS.settings,settings);save(KEYS.schedule,schedule)}
+let cloudUser=null, cloudTimer=null, cloudBusy=false;
+const SUPABASE_URL='https://rartvuuqjmlsnrlkqpln.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY='sb_publishable_PUmw_b4Cb2rSzj8qguy6bQ_JVhQBSX0';
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+function currentPayload(){return {classes,teachers,subjects,allocations,settings,schedule}}
+function applyPayload(d){if(!d||typeof d!=='object')return;classes=Array.isArray(d.classes)?d.classes:[];teachers=Array.isArray(d.teachers)?d.teachers:[];subjects=Array.isArray(d.subjects)?d.subjects:[];allocations=Array.isArray(d.allocations)?d.allocations:[];settings=d.settings&&typeof d.settings==='object'?d.settings:settings;schedule=Array.isArray(d.schedule)?d.schedule:[];classes=classes.map(x=>({...x,id:x.id??uid()}));teachers=teachers.map((x,i)=>({...x,id:x.id??uid(),staffNo:x.staffNo??(i+1)}));subjects=subjects.map(x=>({...x,id:x.id??uid()}));allocations=allocations.map(x=>({...x,id:x.id??uid(),classId:x.classId??x.class_id,subjectId:x.subjectId??x.subject_id,teacherId:x.teacherId??x.teacher_id,count:Number(x.count??x.sessions??1),double:!!(x.double??x.doubleLesson),timePreference:x.timePreference??'any'}));}
+function localPersist(){save(KEYS.classes,classes);save(KEYS.teachers,teachers);save(KEYS.subjects,subjects);save(KEYS.allocations,allocations);save(KEYS.settings,settings);save(KEYS.schedule,schedule)}
+function persist(){localPersist();if(cloudUser){clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSave,700)}}
+async function cloudSave(){if(!cloudUser||cloudBusy)return;cloudBusy=true;const status=$('cloudStatus');try{const {error}=await sb.from('school_data').upsert({owner_id:cloudUser.id,school_name:settings.school||'My School',data:currentPayload(),updated_at:new Date().toISOString()},{onConflict:'owner_id'});if(error)throw error;if(status)status.textContent='Saved to Supabase ✓'}catch(e){if(status)status.textContent='Cloud save failed: '+(e.message||'Check database setup');console.error(e)}finally{cloudBusy=false}}
+async function cloudLoadAndStart(user){cloudUser=user;const status=$('cloudStatus');if(status)status.textContent='Loading school data…';try{const {data,error}=await sb.from('school_data').select('data').eq('owner_id',user.id).maybeSingle();if(error)throw error;if(data&&data.data){applyPayload(data.data);localPersist()}else{await cloudSave()}$('authPanel').classList.add('hidden');$('appContent').classList.remove('hidden');show('dashboard');if(status)status.textContent='Connected to Supabase ✓'}catch(e){cloudUser=null;$('authPanel').classList.remove('hidden');$('appContent').classList.add('hidden');$('authMessage').className='notice error';$('authMessage').textContent='Could not load cloud data: '+(e.message||'Check that the SQL setup was run correctly.');console.error(e)}}
+function showAuthMessage(msg,ok=false){const el=$('authMessage');el.className='notice '+(ok?'success':'error');el.textContent=msg}
+$('authLogin').onclick=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password)return showAuthMessage('Enter your email and password.');$('authLogin').disabled=true;try{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await cloudLoadAndStart(data.user)}catch(e){showAuthMessage(e.message||'Sign in failed.')}finally{$('authLogin').disabled=false}};
+$('authSignup').onclick=async()=>{const email=$('authEmail').value.trim(),password=$('authPassword').value;if(!email||!password)return showAuthMessage('Enter your email and password.');if(password.length<6)return showAuthMessage('Use a password with at least 6 characters.');$('authSignup').disabled=true;try{const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:window.location.href.split('#')[0]}});if(error)throw error;if(data.session&&data.user){await cloudLoadAndStart(data.user)}else showAuthMessage('Account created. Check your email for the confirmation link, then return here and sign in.',true)}catch(e){showAuthMessage(e.message||'Account creation failed.')}finally{$('authSignup').disabled=false}};
+$('authLogout').onclick=async()=>{await sb.auth.signOut();cloudUser=null;$('appContent').classList.add('hidden');$('authPanel').classList.remove('hidden');showAuthMessage('Signed out. Your data remains saved in Supabase.',true)};
+
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function teacherNo(id){const i=teachers.findIndex(t=>String(t.id)===String(id));return i<0?'T?':'T'+(i+1)}
 function cname(id){return classes.find(x=>String(x.id)===String(id))?.name||'Unknown class'}
@@ -158,6 +186,7 @@ function drawTimetable(){
    }).join('');
  }
 }
-persist();show('dashboard');
+localPersist();
+(async()=>{try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session?.user)await cloudLoadAndStart(data.session.user);else{$('authPanel').classList.remove('hidden');$('appContent').classList.add('hidden')}}catch(e){showAuthMessage('Supabase connection error: '+(e.message||'Unable to initialize'));}})();
 })();
 </script></body></html>
