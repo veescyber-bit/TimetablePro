@@ -21,6 +21,21 @@
 .fullschool-print .full-lesson small:first-of-type{font-weight:800}
 .fullschool-print .full-empty{color:#c4b3bc}
 @media print{@page{size:landscape;margin:5mm}body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}.no-print,header,.nav,.actions{display:none!important}.wrap{max-width:none;margin:0;padding:0}.panel{box-shadow:none;border:0;padding:0;margin:0;break-inside:avoid}.scroll{overflow:visible}table{font-size:7px;table-layout:fixed;width:100%}th,td{padding:2px 3px;overflow-wrap:anywhere}.timetable-title h2{font-size:13px}.timetable-title p{font-size:8px}.fullschool-print{page-break-inside:avoid}.fullschool-print table{font-size:7px}.fullschool-print tr{break-inside:avoid;page-break-inside:avoid}.fullschool-print th,.fullschool-print td{padding:2px}.fullschool-print .daycell{line-height:1.15}.fullschool-print .day-block{margin-bottom:2px}.fullschool-print .fullschool-table{font-size:6px}.fullschool-print .fullschool-table th,.fullschool-print .fullschool-table td{padding:1px}.fullschool-print .fullschool-table small{font-size:5px}.fullschool-print .full-lesson strong{font-size:6px}.fullschool-print .timetable-title{padding:2px}.fullschool-print .timetable-title h2{font-size:10px}.fullschool-print .timetable-title p{font-size:6px}}
+
+/* Break columns follow the handwritten template: time in the header,
+   break name vertically in the body. */
+.breakcell,.full-break,.full-break-head{background:#fff0d9!important;color:#81551a!important}
+.breakcell b,.full-break strong{display:block;writing-mode:vertical-rl;transform:rotate(180deg);margin:auto;font-weight:800;letter-spacing:1px;white-space:nowrap}
+.breakcell,.full-break{width:24px;min-width:24px;max-width:30px;text-align:center;vertical-align:middle}
+.breakcell small,.full-break-head small{display:block;white-space:nowrap;font-size:7px;font-weight:700;line-height:1.1}
+.full-break-head{width:25px;min-width:25px;max-width:32px;text-align:center;vertical-align:bottom}
+.full-break strong{font-size:8px}
+@media print{
+ .breakcell,.full-break{width:16px!important;min-width:16px!important;max-width:20px!important;padding:1px!important}
+ .full-break-head{width:20px!important;min-width:20px!important;max-width:24px!important;padding:1px!important}
+ .breakcell b,.full-break strong{font-size:6px;letter-spacing:.5px}
+ .breakcell small,.full-break-head small{font-size:5px}
+}
 </style></head>
 <body>
 <header><h1>TimetablePro Kenya</h1><p>Build, balance, customize and print your school's weekly timetable</p></header>
@@ -96,7 +111,7 @@ function drawTimetable(){
        for(let idx=0;idx<columns.length;idx++){
          const col=columns[idx];
          if(col.type==='break'){
-           cells+=`<td class="full-break"><strong>${esc(col.item.name)}</strong><small>${timeLabel(col.item)}</small></td>`;
+           cells+=`<td class="full-break"><strong>${esc(col.item.name)}</strong></td>`;
            continue;
          }
          const p=col.item.period;
@@ -112,7 +127,7 @@ function drawTimetable(){
        return `<tr>${ci===0?`<th class="day-vertical" rowspan="${list.length}">${esc(day)}</th>`:''}<th class="full-class">${esc(c.name)}</th>${cells}</tr>`;
      }).join('');
      const headers=columns.map(col=>col.type==='break'
-       ?`<th class="full-break-head">${esc(col.item.name)}<small>${timeLabel(col.item)}</small></th>`
+       ?`<th class="full-break-head"><small>${timeLabel(col.item)}</small></th>`
        :`<th class="full-time-head">${timeLabel(col.item)}</th>`).join('');
      return `<section class="day-block"><table class="fullschool-table"><thead><tr><th class="day-head">DAY</th><th class="class-head">CLASS</th>${headers}</tr></thead><tbody>${rows}</tbody></table></section>`;
    }).join('');
@@ -125,7 +140,7 @@ function drawTimetable(){
        for(let idx=0;idx<timeline.length;idx++){
          const item=timeline[idx];
          if(item.type==='break'){
-           cells+=`<td class="breakcell"><b>${esc(item.name)}</b><small>${timeLabel(item)}</small></td>`;
+           cells+=`<td class="breakcell"><b>${esc(item.name)}</b></td>`;
            continue;
          }
          const x=schedule.find(z=>String(z.classId)===String(c.id)&&z.day===d&&z.period===item.period);
@@ -138,7 +153,7 @@ function drawTimetable(){
        }
        rows+=`<tr><th>${dayNames[d]}</th>${cells}</tr>`;
      }
-     const heads=timeline.map(t=>t.type==='break'?`<th class="breakcell">${esc(t.name)}<small>${timeLabel(t)}</small></th>`:`<th>${timeLabel(t)}</th>`).join('');
+     const heads=timeline.map(t=>t.type==='break'?`<th class="breakcell"><small>${timeLabel(t)}</small></th>`:`<th>${timeLabel(t)}</th>`).join('');
      return `<div class="panel"><div class="timetable-title"><h2>${esc(settings.school)}</h2><p><strong>WEEKLY CLASS TIMETABLE</strong></p><p>Class: <strong>${esc(c.name)}</strong></p></div><div class="scroll"><table><thead><tr><th>Day</th>${heads}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
    }).join('');
  }
