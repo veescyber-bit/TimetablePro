@@ -268,6 +268,12 @@ th {
   font-size: 14px;
 }
 
+.actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
 @media (max-width: 800px) {
   .app {
     display: block;
@@ -361,14 +367,17 @@ th {
           <p>Registered Classes</p>
           <strong id="classCount">0</strong>
         </div>
+
         <div class="stat-card">
           <p>Registered Teachers</p>
           <strong id="teacherCount">0</strong>
         </div>
+
         <div class="stat-card">
           <p>Subjects</p>
           <strong id="subjectCount">0</strong>
         </div>
+
         <div class="stat-card">
           <p>Allocations</p>
           <strong id="allocationCount">0</strong>
@@ -378,8 +387,8 @@ th {
       <div class="card">
         <h3>Welcome to TimetablePro Kenya</h3>
         <p>
-          Manage classes, teachers and subjects. The next stages will
-          connect teacher allocations and timetable generation.
+          Manage classes, teachers, subjects and teacher allocations.
+          Timetable generation will be added in the next stage.
         </p>
       </div>
     </section>
@@ -412,7 +421,10 @@ th {
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Class / Stream</th><th>Actions</th></tr>
+              <tr>
+                <th>Class / Stream</th>
+                <th>Actions</th>
+              </tr>
             </thead>
             <tbody id="classTable"></tbody>
           </table>
@@ -545,11 +557,56 @@ th {
       </div>
 
       <div class="card">
-        <h3>Allocations</h3>
-        <p>
-          This section will connect your registered teachers,
-          subjects and classes in the next stage.
-        </p>
+        <h3 id="allocationFormTitle">Add an Allocation</h3>
+
+        <div class="notice">
+          Register at least one teacher, class and subject before creating an allocation.
+        </div>
+
+        <form id="allocationForm">
+          <div class="form-group">
+            <label for="allocationTeacher">Select Teacher</label>
+            <select id="allocationTeacher" required>
+              <option value="">Select teacher</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="allocationClass">Select Class</label>
+            <select id="allocationClass" required>
+              <option value="">Select class</option>
+            </select>
+          </div>
+
+          <div class="form-group full">
+            <label for="allocationSubject">Select Subject</label>
+            <select id="allocationSubject" required>
+              <option value="">Select subject</option>
+            </select>
+          </div>
+
+          <div class="form-group full">
+            <button class="primary" type="submit" id="allocationSubmit">Save Allocation</button>
+            <button class="secondary" type="button" id="cancelAllocationEdit" hidden>Cancel Edit</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Registered Allocations</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Teacher</th>
+                <th>Class</th>
+                <th>Subject</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="allocationTable"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -563,8 +620,8 @@ th {
       <div class="card">
         <h3>Timetable Generator</h3>
         <p>
-          Timetable generation will be added after classes,
-          teachers, subjects and allocations are completed.
+          Your classes, teachers, subjects and allocations are now
+          connected. The timetable generator will be built next.
         </p>
       </div>
     </section>
@@ -598,21 +655,27 @@ th {
 <script>
 "use strict";
 
+/* STORAGE KEYS */
 const CLASS_KEY = "tpro_classes";
 const TEACHER_KEY = "tpro_teachers";
 const SUBJECT_KEY = "tpro_subjects";
+const ALLOCATION_KEY = "tpro_allocations";
 const SCHOOL_KEY = "tpro_school";
 
+/* EDITING RECORDS */
 let editingClassId = null;
 let editingTeacherId = null;
 let editingSubjectId = null;
+let editingAllocationId = null;
+
+/* GENERAL FUNCTIONS */
 
 function readStorage(key) {
   try {
     const data = JSON.parse(localStorage.getItem(key) || "[]");
     return Array.isArray(data) ? data : [];
   } catch (error) {
-    console.error("Could not read storage:", key, error);
+    console.error("Storage error:", key, error);
     return [];
   }
 }
@@ -636,6 +699,15 @@ function addCell(row, value) {
   return cell;
 }
 
+function createActionButton(text, className, callback) {
+  const button = document.createElement("button");
+  button.textContent = text;
+  button.className = className;
+  button.type = "button";
+  button.addEventListener("click", callback);
+  return button;
+}
+
 function showPage(pageId) {
   document.querySelectorAll(".page").forEach(page => {
     page.classList.toggle("active", page.id === pageId);
@@ -644,10 +716,16 @@ function showPage(pageId) {
   document.querySelectorAll(".nav-btn").forEach(button => {
     button.classList.toggle("active", button.dataset.page === pageId);
   });
+
+  if (pageId === "allocations") {
+    populateAllocationOptions();
+  }
 }
 
 document.querySelectorAll(".nav-btn").forEach(button => {
-  button.addEventListener("click", () => showPage(button.dataset.page));
+  button.addEventListener("click", () => {
+    showPage(button.dataset.page);
+  });
 });
 
 /* CLASSES */
@@ -673,24 +751,20 @@ function renderClasses() {
       addCell(row, item.name);
 
       const actions = document.createElement("td");
+      actions.className = "actions";
 
-      const editButton = document.createElement("button");
-      editButton.className = "edit";
-      editButton.textContent = "Edit";
-      editButton.addEventListener("click", () => editClass(item.id));
+      actions.append(
+        createActionButton("Edit", "edit", () => editClass(item.id)),
+        createActionButton("Delete", "danger", () => deleteClass(item.id))
+      );
 
-      const deleteButton = document.createElement("button");
-      deleteButton.className = "danger";
-      deleteButton.textContent = "Delete";
-      deleteButton.addEventListener("click", () => deleteClass(item.id));
-
-      actions.append(editButton, deleteButton);
       row.appendChild(actions);
       table.appendChild(row);
     });
   }
 
   updateDashboard();
+  populateAllocationOptions();
 }
 
 document.getElementById("classForm").addEventListener("submit", event => {
@@ -700,6 +774,7 @@ document.getElementById("classForm").addEventListener("submit", event => {
   if (!name) return;
 
   const classes = getClasses();
+
   const duplicate = classes.some(item =>
     cleanText(item.name).toLowerCase() === name.toLowerCase() &&
     item.id !== editingClassId
@@ -720,6 +795,7 @@ document.getElementById("classForm").addEventListener("submit", event => {
   saveStorage(CLASS_KEY, classes);
   resetClassForm();
   renderClasses();
+  renderAllocations();
 });
 
 function editClass(id) {
@@ -731,14 +807,27 @@ function editClass(id) {
   document.getElementById("classFormTitle").textContent = "Edit Class";
   document.getElementById("classSubmit").textContent = "Save Changes";
   document.getElementById("cancelClassEdit").hidden = false;
+
   showPage("classes");
 }
 
 function deleteClass(id) {
-  if (!confirm("Are you sure you want to delete this class?")) return;
+  if (!confirm("Delete this class? Related allocations will also be removed.")) {
+    return;
+  }
 
-  saveStorage(CLASS_KEY, getClasses().filter(item => item.id !== id));
+  saveStorage(
+    CLASS_KEY,
+    getClasses().filter(item => item.id !== id)
+  );
+
+  saveStorage(
+    ALLOCATION_KEY,
+    getAllocations().filter(item => String(item.classId) !== String(id))
+  );
+
   renderClasses();
+  renderAllocations();
 }
 
 function resetClassForm() {
@@ -749,7 +838,10 @@ function resetClassForm() {
   document.getElementById("cancelClassEdit").hidden = true;
 }
 
-document.getElementById("cancelClassEdit").addEventListener("click", resetClassForm);
+document.getElementById("cancelClassEdit").addEventListener(
+  "click",
+  resetClassForm
+);
 
 /* TEACHERS */
 
@@ -778,24 +870,20 @@ function renderTeachers() {
       addCell(row, teacher.subjects);
 
       const actions = document.createElement("td");
+      actions.className = "actions";
 
-      const editButton = document.createElement("button");
-      editButton.className = "edit";
-      editButton.textContent = "Edit";
-      editButton.addEventListener("click", () => editTeacher(teacher.id));
+      actions.append(
+        createActionButton("Edit", "edit", () => editTeacher(teacher.id)),
+        createActionButton("Delete", "danger", () => deleteTeacher(teacher.id))
+      );
 
-      const deleteButton = document.createElement("button");
-      deleteButton.className = "danger";
-      deleteButton.textContent = "Delete";
-      deleteButton.addEventListener("click", () => deleteTeacher(teacher.id));
-
-      actions.append(editButton, deleteButton);
       row.appendChild(actions);
       table.appendChild(row);
     });
   }
 
   updateDashboard();
+  populateAllocationOptions();
 }
 
 document.getElementById("teacherForm").addEventListener("submit", event => {
@@ -811,8 +899,9 @@ document.getElementById("teacherForm").addEventListener("submit", event => {
   if (!teacher.name) return;
 
   const teachers = getTeachers();
+
   const duplicate = teachers.some(item =>
-    item.name.toLowerCase() === teacher.name.toLowerCase() &&
+    cleanText(item.name).toLowerCase() === teacher.name.toLowerCase() &&
     item.id !== editingTeacherId
   );
 
@@ -823,7 +912,10 @@ document.getElementById("teacherForm").addEventListener("submit", event => {
 
   if (editingTeacherId !== null) {
     const index = teachers.findIndex(item => item.id === editingTeacherId);
-    if (index !== -1) teachers[index] = { ...teachers[index], ...teacher };
+
+    if (index !== -1) {
+      teachers[index] = { ...teachers[index], ...teacher };
+    }
   } else {
     teachers.push({ id: makeId(), ...teacher });
   }
@@ -831,6 +923,7 @@ document.getElementById("teacherForm").addEventListener("submit", event => {
   saveStorage(TEACHER_KEY, teachers);
   resetTeacherForm();
   renderTeachers();
+  renderAllocations();
 });
 
 function editTeacher(id) {
@@ -838,6 +931,7 @@ function editTeacher(id) {
   if (!teacher) return;
 
   editingTeacherId = id;
+
   document.getElementById("teacherName").value = teacher.name || "";
   document.getElementById("teacherTsc").value = teacher.tsc || "";
   document.getElementById("teacherPhone").value = teacher.phone || "";
@@ -846,14 +940,27 @@ function editTeacher(id) {
   document.getElementById("teacherFormTitle").textContent = "Edit Teacher";
   document.getElementById("teacherSubmit").textContent = "Save Changes";
   document.getElementById("cancelTeacherEdit").hidden = false;
+
   showPage("teachers");
 }
 
 function deleteTeacher(id) {
-  if (!confirm("Are you sure you want to delete this teacher?")) return;
+  if (!confirm("Delete this teacher? Related allocations will also be removed.")) {
+    return;
+  }
 
-  saveStorage(TEACHER_KEY, getTeachers().filter(item => item.id !== id));
+  saveStorage(
+    TEACHER_KEY,
+    getTeachers().filter(item => item.id !== id)
+  );
+
+  saveStorage(
+    ALLOCATION_KEY,
+    getAllocations().filter(item => String(item.teacherId) !== String(id))
+  );
+
   renderTeachers();
+  renderAllocations();
 }
 
 function resetTeacherForm() {
@@ -895,24 +1002,20 @@ function renderSubjects() {
       addCell(row, subject.category);
 
       const actions = document.createElement("td");
+      actions.className = "actions";
 
-      const editButton = document.createElement("button");
-      editButton.className = "edit";
-      editButton.textContent = "Edit";
-      editButton.addEventListener("click", () => editSubject(subject.id));
+      actions.append(
+        createActionButton("Edit", "edit", () => editSubject(subject.id)),
+        createActionButton("Delete", "danger", () => deleteSubject(subject.id))
+      );
 
-      const deleteButton = document.createElement("button");
-      deleteButton.className = "danger";
-      deleteButton.textContent = "Delete";
-      deleteButton.addEventListener("click", () => deleteSubject(subject.id));
-
-      actions.append(editButton, deleteButton);
       row.appendChild(actions);
       table.appendChild(row);
     });
   }
 
   updateDashboard();
+  populateAllocationOptions();
 }
 
 document.getElementById("subjectForm").addEventListener("submit", event => {
@@ -932,7 +1035,7 @@ document.getElementById("subjectForm").addEventListener("submit", event => {
   const subjects = getSubjects();
 
   const duplicate = subjects.some(item =>
-    item.name.toLowerCase() === subject.name.toLowerCase() &&
+    cleanText(item.name).toLowerCase() === subject.name.toLowerCase() &&
     item.id !== editingSubjectId
   );
 
@@ -943,7 +1046,10 @@ document.getElementById("subjectForm").addEventListener("submit", event => {
 
   if (editingSubjectId !== null) {
     const index = subjects.findIndex(item => item.id === editingSubjectId);
-    if (index !== -1) subjects[index] = { ...subjects[index], ...subject };
+
+    if (index !== -1) {
+      subjects[index] = { ...subjects[index], ...subject };
+    }
   } else {
     subjects.push({ id: makeId(), ...subject });
   }
@@ -951,6 +1057,7 @@ document.getElementById("subjectForm").addEventListener("submit", event => {
   saveStorage(SUBJECT_KEY, subjects);
   resetSubjectForm();
   renderSubjects();
+  renderAllocations();
 });
 
 function editSubject(id) {
@@ -972,10 +1079,22 @@ function editSubject(id) {
 }
 
 function deleteSubject(id) {
-  if (!confirm("Are you sure you want to delete this subject?")) return;
+  if (!confirm("Delete this subject? Related allocations will also be removed.")) {
+    return;
+  }
 
-  saveStorage(SUBJECT_KEY, getSubjects().filter(item => item.id !== id));
+  saveStorage(
+    SUBJECT_KEY,
+    getSubjects().filter(item => item.id !== id)
+  );
+
+  saveStorage(
+    ALLOCATION_KEY,
+    getAllocations().filter(item => String(item.subjectId) !== String(id))
+  );
+
   renderSubjects();
+  renderAllocations();
 }
 
 function resetSubjectForm() {
@@ -991,11 +1110,232 @@ document.getElementById("cancelSubjectEdit").addEventListener(
   resetSubjectForm
 );
 
+/* ALLOCATIONS */
+
+function getAllocations() {
+  return readStorage(ALLOCATION_KEY);
+}
+
+function populateAllocationOptions() {
+  const teacherSelect = document.getElementById("allocationTeacher");
+  const classSelect = document.getElementById("allocationClass");
+  const subjectSelect = document.getElementById("allocationSubject");
+
+  if (!teacherSelect || !classSelect || !subjectSelect) return;
+
+  const currentTeacher = teacherSelect.value;
+  const currentClass = classSelect.value;
+  const currentSubject = subjectSelect.value;
+
+  teacherSelect.replaceChildren();
+  classSelect.replaceChildren();
+  subjectSelect.replaceChildren();
+
+  teacherSelect.add(new Option("Select teacher", ""));
+  classSelect.add(new Option("Select class", ""));
+  subjectSelect.add(new Option("Select subject", ""));
+
+  getTeachers().forEach(teacher => {
+    teacherSelect.add(new Option(teacher.name, String(teacher.id)));
+  });
+
+  getClasses().forEach(item => {
+    classSelect.add(new Option(item.name, String(item.id)));
+  });
+
+  getSubjects().forEach(subject => {
+    subjectSelect.add(new Option(subject.name, String(subject.id)));
+  });
+
+  if ([...teacherSelect.options].some(option => option.value === currentTeacher)) {
+    teacherSelect.value = currentTeacher;
+  }
+
+  if ([...classSelect.options].some(option => option.value === currentClass)) {
+    classSelect.value = currentClass;
+  }
+
+  if ([...subjectSelect.options].some(option => option.value === currentSubject)) {
+    subjectSelect.value = currentSubject;
+  }
+}
+
+function renderAllocations() {
+  const allocations = getAllocations();
+  const table = document.getElementById("allocationTable");
+  table.replaceChildren();
+
+  if (allocations.length === 0) {
+    const row = document.createElement("tr");
+    const cell = addCell(row, "No allocations registered yet.");
+    cell.colSpan = 4;
+    cell.className = "empty";
+    table.appendChild(row);
+  } else {
+    allocations.forEach(allocation => {
+      const row = document.createElement("tr");
+
+      addCell(row, allocation.teacherName);
+      addCell(row, allocation.className);
+      addCell(row, allocation.subjectName);
+
+      const actions = document.createElement("td");
+      actions.className = "actions";
+
+      actions.append(
+        createActionButton("Edit", "edit", () => editAllocation(allocation.id)),
+        createActionButton("Delete", "danger", () => deleteAllocation(allocation.id))
+      );
+
+      row.appendChild(actions);
+      table.appendChild(row);
+    });
+  }
+
+  updateDashboard();
+}
+
+document.getElementById("allocationForm").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const teacherId = document.getElementById("allocationTeacher").value;
+  const classId = document.getElementById("allocationClass").value;
+  const subjectId = document.getElementById("allocationSubject").value;
+
+  if (!teacherId || !classId || !subjectId) {
+    alert("Please select a teacher, class and subject.");
+    return;
+  }
+
+  const teacher = getTeachers().find(
+    item => String(item.id) === teacherId
+  );
+
+  const classItem = getClasses().find(
+    item => String(item.id) === classId
+  );
+
+  const subject = getSubjects().find(
+    item => String(item.id) === subjectId
+  );
+
+  if (!teacher || !classItem || !subject) {
+    alert("The selected teacher, class or subject could not be found.");
+    populateAllocationOptions();
+    return;
+  }
+
+  const allocations = getAllocations();
+
+  const duplicate = allocations.some(item =>
+    String(item.teacherId) === teacherId &&
+    String(item.classId) === classId &&
+    String(item.subjectId) === subjectId &&
+    item.id !== editingAllocationId
+  );
+
+  if (duplicate) {
+    alert("This teacher is already allocated to this class and subject.");
+    return;
+  }
+
+  const allocationData = {
+    teacherId: teacher.id,
+    teacherName: teacher.name,
+    classId: classItem.id,
+    className: classItem.name,
+    subjectId: subject.id,
+    subjectName: subject.name
+  };
+
+  if (editingAllocationId !== null) {
+    const index = allocations.findIndex(
+      item => item.id === editingAllocationId
+    );
+
+    if (index !== -1) {
+      allocations[index] = {
+        ...allocations[index],
+        ...allocationData
+      };
+    }
+  } else {
+    allocations.push({
+      id: makeId(),
+      ...allocationData
+    });
+  }
+
+  saveStorage(ALLOCATION_KEY, allocations);
+
+  resetAllocationForm();
+  renderAllocations();
+});
+
+function editAllocation(id) {
+  const allocation = getAllocations().find(item => item.id === id);
+  if (!allocation) return;
+
+  editingAllocationId = id;
+
+  populateAllocationOptions();
+
+  document.getElementById("allocationTeacher").value =
+    String(allocation.teacherId);
+
+  document.getElementById("allocationClass").value =
+    String(allocation.classId);
+
+  document.getElementById("allocationSubject").value =
+    String(allocation.subjectId);
+
+  document.getElementById("allocationFormTitle").textContent =
+    "Edit Allocation";
+
+  document.getElementById("allocationSubmit").textContent =
+    "Save Changes";
+
+  document.getElementById("cancelAllocationEdit").hidden = false;
+
+  showPage("allocations");
+}
+
+function deleteAllocation(id) {
+  if (!confirm("Delete this teacher allocation?")) return;
+
+  saveStorage(
+    ALLOCATION_KEY,
+    getAllocations().filter(item => item.id !== id)
+  );
+
+  renderAllocations();
+}
+
+function resetAllocationForm() {
+  editingAllocationId = null;
+  document.getElementById("allocationForm").reset();
+
+  document.getElementById("allocationFormTitle").textContent =
+    "Add an Allocation";
+
+  document.getElementById("allocationSubmit").textContent =
+    "Save Allocation";
+
+  document.getElementById("cancelAllocationEdit").hidden = true;
+}
+
+document.getElementById("cancelAllocationEdit").addEventListener(
+  "click",
+  resetAllocationForm
+);
+
 /* SETTINGS */
 
 function loadSchoolName() {
   const name = localStorage.getItem(SCHOOL_KEY) || "My School";
+
   document.getElementById("schoolDisplay").textContent = name;
+
   document.getElementById("schoolName").value =
     name === "My School" ? "" : name;
 }
@@ -1004,27 +1344,41 @@ document.getElementById("settingsForm").addEventListener("submit", event => {
   event.preventDefault();
 
   const name = cleanText(document.getElementById("schoolName").value) || "My School";
+
   localStorage.setItem(SCHOOL_KEY, name);
   loadSchoolName();
+
   alert("School settings saved.");
 });
 
 /* DASHBOARD */
 
 function updateDashboard() {
-  document.getElementById("classCount").textContent = getClasses().length;
-  document.getElementById("teacherCount").textContent = getTeachers().length;
-  document.getElementById("subjectCount").textContent = getSubjects().length;
-  document.getElementById("allocationCount").textContent = "0";
+  document.getElementById("classCount").textContent =
+    getClasses().length;
+
+  document.getElementById("teacherCount").textContent =
+    getTeachers().length;
+
+  document.getElementById("subjectCount").textContent =
+    getSubjects().length;
+
+  document.getElementById("allocationCount").textContent =
+    getAllocations().length;
 }
 
 /* STARTUP */
 
 function startApp() {
   loadSchoolName();
+
   renderClasses();
   renderTeachers();
   renderSubjects();
+
+  populateAllocationOptions();
+  renderAllocations();
+
   updateDashboard();
 }
 
