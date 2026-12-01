@@ -176,7 +176,7 @@ label {
 }
 
 input,
-textarea {
+select {
   width: 100%;
   padding: 12px;
   border: 1px solid #cbd5ce;
@@ -186,7 +186,7 @@ textarea {
 }
 
 input:focus,
-textarea:focus {
+select:focus {
   outline: 2px solid #a6d6b6;
   border-color: var(--green);
 }
@@ -378,8 +378,8 @@ th {
       <div class="card">
         <h3>Welcome to TimetablePro Kenya</h3>
         <p>
-          Manage your classes and teachers here. The next stages will
-          connect subjects, teacher allocations and timetable generation.
+          Manage classes, teachers and subjects. The next stages will
+          connect teacher allocations and timetable generation.
         </p>
       </div>
     </section>
@@ -401,12 +401,8 @@ th {
           </div>
 
           <div class="form-group full">
-            <button class="primary" type="submit" id="classSubmit">
-              Add Class
-            </button>
-            <button class="secondary" type="button" id="cancelClassEdit" hidden>
-              Cancel Edit
-            </button>
+            <button class="primary" type="submit" id="classSubmit">Add Class</button>
+            <button class="secondary" type="button" id="cancelClassEdit" hidden>Cancel Edit</button>
           </div>
         </form>
       </div>
@@ -416,10 +412,7 @@ th {
         <div class="table-wrap">
           <table>
             <thead>
-              <tr>
-                <th>Class / Stream</th>
-                <th>Actions</th>
-              </tr>
+              <tr><th>Class / Stream</th><th>Actions</th></tr>
             </thead>
             <tbody id="classTable"></tbody>
           </table>
@@ -438,8 +431,7 @@ th {
         <h3 id="teacherFormTitle">Add a Teacher</h3>
 
         <div class="notice">
-          TSC number and phone number are optional. You can add them
-          whenever you have the information.
+          TSC number and phone number are optional.
         </div>
 
         <form id="teacherForm">
@@ -464,19 +456,14 @@ th {
           </div>
 
           <div class="form-group full">
-            <button class="primary" type="submit" id="teacherSubmit">
-              Add Teacher
-            </button>
-            <button class="secondary" type="button" id="cancelTeacherEdit" hidden>
-              Cancel Edit
-            </button>
+            <button class="primary" type="submit" id="teacherSubmit">Add Teacher</button>
+            <button class="secondary" type="button" id="cancelTeacherEdit" hidden>Cancel Edit</button>
           </div>
         </form>
       </div>
 
       <div class="card">
         <h3>Registered Teachers</h3>
-
         <div class="table-wrap">
           <table>
             <thead>
@@ -498,15 +485,55 @@ th {
     <section class="page" id="subjects">
       <div class="page-heading">
         <h2>Subject Management</h2>
-        <p>Subjects will be registered in the next stage</p>
+        <p>Register and manage learning areas and subjects</p>
       </div>
 
       <div class="card">
-        <h3>Subjects</h3>
-        <p>
-          The next update will allow you to register learning areas
-          and subjects such as English, Mathematics, History and CRE.
-        </p>
+        <h3 id="subjectFormTitle">Add a Subject</h3>
+
+        <form id="subjectForm">
+          <div class="form-group">
+            <label for="subjectName">Subject or learning area</label>
+            <input id="subjectName" placeholder="e.g. Mathematics" required>
+          </div>
+
+          <div class="form-group">
+            <label for="subjectCode">Subject code (optional)</label>
+            <input id="subjectCode" placeholder="e.g. MAT">
+          </div>
+
+          <div class="form-group full">
+            <label for="subjectCategory">Category / level</label>
+            <select id="subjectCategory">
+              <option value="Junior School">Junior School</option>
+              <option value="Senior School">Senior School</option>
+              <option value="Primary">Primary</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group full">
+            <button class="primary" type="submit" id="subjectSubmit">Add Subject</button>
+            <button class="secondary" type="button" id="cancelSubjectEdit" hidden>Cancel Edit</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Registered Subjects</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Subject / Learning Area</th>
+                <th>Code</th>
+                <th>Category</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="subjectTable"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -521,7 +548,7 @@ th {
         <h3>Allocations</h3>
         <p>
           This section will connect your registered teachers,
-          subjects and classes.
+          subjects and classes in the next stage.
         </p>
       </div>
     </section>
@@ -571,16 +598,14 @@ th {
 <script>
 "use strict";
 
-/*
-  STORAGE KEYS
-  Keep tpro_classes so previously saved classes remain available.
-*/
 const CLASS_KEY = "tpro_classes";
 const TEACHER_KEY = "tpro_teachers";
+const SUBJECT_KEY = "tpro_subjects";
 const SCHOOL_KEY = "tpro_school";
 
 let editingClassId = null;
 let editingTeacherId = null;
+let editingSubjectId = null;
 
 function readStorage(key) {
   try {
@@ -622,12 +647,10 @@ function showPage(pageId) {
 }
 
 document.querySelectorAll(".nav-btn").forEach(button => {
-  button.addEventListener("click", () => {
-    showPage(button.dataset.page);
-  });
+  button.addEventListener("click", () => showPage(button.dataset.page));
 });
 
-/* ---------------- CLASSES ---------------- */
+/* CLASSES */
 
 function getClasses() {
   return readStorage(CLASS_KEY);
@@ -714,8 +737,7 @@ function editClass(id) {
 function deleteClass(id) {
   if (!confirm("Are you sure you want to delete this class?")) return;
 
-  const classes = getClasses().filter(item => item.id !== id);
-  saveStorage(CLASS_KEY, classes);
+  saveStorage(CLASS_KEY, getClasses().filter(item => item.id !== id));
   renderClasses();
 }
 
@@ -729,7 +751,7 @@ function resetClassForm() {
 
 document.getElementById("cancelClassEdit").addEventListener("click", resetClassForm);
 
-/* ---------------- TEACHERS ---------------- */
+/* TEACHERS */
 
 function getTeachers() {
   return readStorage(TEACHER_KEY);
@@ -786,13 +808,9 @@ document.getElementById("teacherForm").addEventListener("submit", event => {
     subjects: cleanText(document.getElementById("teacherSubjects").value)
   };
 
-  if (!teacher.name) {
-    alert("Please enter the teacher's name.");
-    return;
-  }
+  if (!teacher.name) return;
 
   const teachers = getTeachers();
-
   const duplicate = teachers.some(item =>
     item.name.toLowerCase() === teacher.name.toLowerCase() &&
     item.id !== editingTeacherId
@@ -805,9 +823,7 @@ document.getElementById("teacherForm").addEventListener("submit", event => {
 
   if (editingTeacherId !== null) {
     const index = teachers.findIndex(item => item.id === editingTeacherId);
-    if (index !== -1) {
-      teachers[index] = { ...teachers[index], ...teacher };
-    }
+    if (index !== -1) teachers[index] = { ...teachers[index], ...teacher };
   } else {
     teachers.push({ id: makeId(), ...teacher });
   }
@@ -822,7 +838,6 @@ function editTeacher(id) {
   if (!teacher) return;
 
   editingTeacherId = id;
-
   document.getElementById("teacherName").value = teacher.name || "";
   document.getElementById("teacherTsc").value = teacher.tsc || "";
   document.getElementById("teacherPhone").value = teacher.phone || "";
@@ -831,15 +846,13 @@ function editTeacher(id) {
   document.getElementById("teacherFormTitle").textContent = "Edit Teacher";
   document.getElementById("teacherSubmit").textContent = "Save Changes";
   document.getElementById("cancelTeacherEdit").hidden = false;
-
   showPage("teachers");
 }
 
 function deleteTeacher(id) {
   if (!confirm("Are you sure you want to delete this teacher?")) return;
 
-  const teachers = getTeachers().filter(item => item.id !== id);
-  saveStorage(TEACHER_KEY, teachers);
+  saveStorage(TEACHER_KEY, getTeachers().filter(item => item.id !== id));
   renderTeachers();
 }
 
@@ -856,13 +869,135 @@ document.getElementById("cancelTeacherEdit").addEventListener(
   resetTeacherForm
 );
 
-/* ---------------- SETTINGS ---------------- */
+/* SUBJECTS */
+
+function getSubjects() {
+  return readStorage(SUBJECT_KEY);
+}
+
+function renderSubjects() {
+  const subjects = getSubjects();
+  const table = document.getElementById("subjectTable");
+  table.replaceChildren();
+
+  if (subjects.length === 0) {
+    const row = document.createElement("tr");
+    const cell = addCell(row, "No subjects registered yet.");
+    cell.colSpan = 4;
+    cell.className = "empty";
+    table.appendChild(row);
+  } else {
+    subjects.forEach(subject => {
+      const row = document.createElement("tr");
+
+      addCell(row, subject.name);
+      addCell(row, subject.code);
+      addCell(row, subject.category);
+
+      const actions = document.createElement("td");
+
+      const editButton = document.createElement("button");
+      editButton.className = "edit";
+      editButton.textContent = "Edit";
+      editButton.addEventListener("click", () => editSubject(subject.id));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "danger";
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", () => deleteSubject(subject.id));
+
+      actions.append(editButton, deleteButton);
+      row.appendChild(actions);
+      table.appendChild(row);
+    });
+  }
+
+  updateDashboard();
+}
+
+document.getElementById("subjectForm").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const subject = {
+    name: cleanText(document.getElementById("subjectName").value),
+    code: cleanText(document.getElementById("subjectCode").value),
+    category: document.getElementById("subjectCategory").value
+  };
+
+  if (!subject.name) {
+    alert("Please enter a subject or learning area.");
+    return;
+  }
+
+  const subjects = getSubjects();
+
+  const duplicate = subjects.some(item =>
+    item.name.toLowerCase() === subject.name.toLowerCase() &&
+    item.id !== editingSubjectId
+  );
+
+  if (duplicate) {
+    alert("This subject has already been registered.");
+    return;
+  }
+
+  if (editingSubjectId !== null) {
+    const index = subjects.findIndex(item => item.id === editingSubjectId);
+    if (index !== -1) subjects[index] = { ...subjects[index], ...subject };
+  } else {
+    subjects.push({ id: makeId(), ...subject });
+  }
+
+  saveStorage(SUBJECT_KEY, subjects);
+  resetSubjectForm();
+  renderSubjects();
+});
+
+function editSubject(id) {
+  const subject = getSubjects().find(item => item.id === id);
+  if (!subject) return;
+
+  editingSubjectId = id;
+
+  document.getElementById("subjectName").value = subject.name || "";
+  document.getElementById("subjectCode").value = subject.code || "";
+  document.getElementById("subjectCategory").value =
+    subject.category || "Junior School";
+
+  document.getElementById("subjectFormTitle").textContent = "Edit Subject";
+  document.getElementById("subjectSubmit").textContent = "Save Changes";
+  document.getElementById("cancelSubjectEdit").hidden = false;
+
+  showPage("subjects");
+}
+
+function deleteSubject(id) {
+  if (!confirm("Are you sure you want to delete this subject?")) return;
+
+  saveStorage(SUBJECT_KEY, getSubjects().filter(item => item.id !== id));
+  renderSubjects();
+}
+
+function resetSubjectForm() {
+  editingSubjectId = null;
+  document.getElementById("subjectForm").reset();
+  document.getElementById("subjectFormTitle").textContent = "Add a Subject";
+  document.getElementById("subjectSubmit").textContent = "Add Subject";
+  document.getElementById("cancelSubjectEdit").hidden = true;
+}
+
+document.getElementById("cancelSubjectEdit").addEventListener(
+  "click",
+  resetSubjectForm
+);
+
+/* SETTINGS */
 
 function loadSchoolName() {
-  const schoolName = localStorage.getItem(SCHOOL_KEY) || "My School";
-  document.getElementById("schoolDisplay").textContent = schoolName;
+  const name = localStorage.getItem(SCHOOL_KEY) || "My School";
+  document.getElementById("schoolDisplay").textContent = name;
   document.getElementById("schoolName").value =
-    schoolName === "My School" ? "" : schoolName;
+    name === "My School" ? "" : name;
 }
 
 document.getElementById("settingsForm").addEventListener("submit", event => {
@@ -874,23 +1009,22 @@ document.getElementById("settingsForm").addEventListener("submit", event => {
   alert("School settings saved.");
 });
 
-/* ---------------- DASHBOARD ---------------- */
+/* DASHBOARD */
 
 function updateDashboard() {
   document.getElementById("classCount").textContent = getClasses().length;
   document.getElementById("teacherCount").textContent = getTeachers().length;
-
-  // Subjects and allocations will be activated in later stages.
-  document.getElementById("subjectCount").textContent = "0";
+  document.getElementById("subjectCount").textContent = getSubjects().length;
   document.getElementById("allocationCount").textContent = "0";
 }
 
-/* ---------------- STARTUP ---------------- */
+/* STARTUP */
 
 function startApp() {
   loadSchoolName();
   renderClasses();
   renderTeachers();
+  renderSubjects();
   updateDashboard();
 }
 
